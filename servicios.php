@@ -19,7 +19,9 @@
     <div class="container area-block-inner">
         <div><span class="area-num"><?= sprintf('%02d', $index + 1) ?></span></div>
         <div class="area-content">
-            <h2><?= site_e($service['name']) ?></h2>
+            <h
+            
+            2><?= site_e($service['name']) ?></h2>
             <p><?= site_e($service['description']) ?></p>
             <div class="area-columns">
                 <div>

@@ -5,7 +5,7 @@
     <span class="firma-hero-ring" aria-hidden="true"></span>
     <div class="container">
         <span class="overline"><?= site_text('El equipo', 'The team') ?></span>
-        <h1><?= site_e(site_setting_language('team.intro_title', site_text('Abogados que te representan.', 'Lawyers who represent you.'))) ?></h1>
+        <h1><?= site_e(site_setting_language('team.intro_title', site_text('Abogados que te representan', 'Lawyers who represent you'))) ?></h1>
         <p><?= site_e(site_setting_language('team.intro_text', site_text('Un equipo multidisciplinario con experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.', 'A multidisciplinary team with experience before courts, regulatory entities and counterparties in Honduras and the region.'))) ?></p>
     </div>
 </section>

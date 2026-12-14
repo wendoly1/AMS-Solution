@@ -4,7 +4,7 @@
 <section class="bg-dark areas-intro" id="top">
     <div class="container">
         <span class="overline"><?= site_text('Áreas de práctica', 'Practice areas') ?></span>
-        <h1><?= site_e(site_setting_language('services.intro_title', site_text('Seis especialidades, un mismo estándar de exigencia.', 'Six specialties, one standard of excellence.'))) ?></h1>
+        <h1><?= site_e(site_setting_language('services.intro_title', site_text('Seis especialidades, un mismo estándar de exigencia', 'Six specialties, one standard of excellence'))) ?></h1>
         <p><?= site_e(site_setting_language('services.intro_text', site_text('Cada área cuenta con un equipo dedicado y experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.', 'Each area has a dedicated team with experience before courts, regulatory entities and counterparties in Honduras and the region.'))) ?></p>
         <div class="area-pills">
             <?php foreach ($services as $service): ?>

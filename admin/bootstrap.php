@@ -270,8 +270,8 @@ function admin_content_sections(): array
         'home' => [
             'title' => 'Página de inicio',
             'fields' => [
-                'home.hero_title' => ['Título principal (H1)', 'Estrategia legal en tus decisiones más importantes.', 'textarea'],
-                'home.hero_title_en' => ['Título principal (H1, inglés)', 'Legal strategy for your most important decisions.', 'textarea'],
+                'home.hero_title' => ['Título principal (H1)', 'Estrategia legal en tus decisiones más importantes', 'textarea'],
+                'home.hero_title_en' => ['Título principal (H1, inglés)', 'Legal strategy for your most important decisions', 'textarea'],
                 'home.hero_description' => ['Descripción principal', 'Somos un bufete de abogados y firma legal en Tegucigalpa. Brindamos asesoría legal corporativa, laboral, civil y representación para empresas y personas en Honduras.', 'textarea'],
                 'home.hero_description_en' => ['Descripción principal (inglés)', 'We are a law firm in Tegucigalpa providing corporate, labor and civil counsel and legal representation for businesses and individuals in Honduras.', 'textarea'],
                 'home.primary_label' => ['Texto del primer botón', 'Solicitar consulta →', 'text'],
@@ -284,8 +284,8 @@ function admin_content_sections(): array
                 'home.services_title_en' => ['Título de áreas (inglés)', 'Firm practice areas', 'text'],
                 'home.services_text' => ['Introducción de áreas', 'Seis áreas de práctica con equipos dedicados, cada una respaldada por años de experiencia ante tribunales hondureños.', 'textarea'],
                 'home.services_text_en' => ['Introducción de áreas (inglés)', 'Six practice areas with dedicated teams, supported by experience before Honduran courts.', 'textarea'],
-                'home.about_title' => ['Título sobre la firma', 'Un despacho construido sobre la confianza y los resultados.', 'textarea'],
-                'home.about_title_en' => ['Título sobre la firma (inglés)', 'A law firm built on trust and results.', 'textarea'],
+                'home.about_title' => ['Título sobre la firma', 'Un despacho construido sobre la confianza y los resultados', 'textarea'],
+                'home.about_title_en' => ['Título sobre la firma (inglés)', 'A law firm built on trust and results', 'textarea'],
                 'home.about_p1' => ['Primer párrafo', 'AMS Legal Solutions nace en Tegucigalpa con una convicción: la excelencia jurídica también se mide por la cercanía. Acompañamos a empresas y familias en cada decisión, con una mirada estratégica y profundamente ética.', 'textarea'],
                 'home.about_p1_en' => ['Primer párrafo (inglés)', 'AMS Legal Solutions was founded in Tegucigalpa with a clear conviction: legal excellence is also measured by closeness. We advise businesses and families with strategic vision and strong ethics.', 'textarea'],
                 'home.about_p2' => ['Segundo párrafo', 'Como despacho de abogados en Tegucigalpa, combinamos experiencia litigiosa, visión de negocio y un compromiso cercano con cada cliente.', 'textarea'],
@@ -298,8 +298,8 @@ function admin_content_sections(): array
         'firm' => [
             'title' => 'Sobre la firma',
             'fields' => [
-                'firm.hero_title' => ['Título principal', 'Un despacho construido sobre la confianza y los resultados.', 'textarea'],
-                'firm.hero_title_en' => ['Título principal (inglés)', 'A law firm built on trust and results.', 'textarea'],
+                'firm.hero_title' => ['Título principal', 'Un despacho construido sobre la confianza y los resultados', 'textarea'],
+                'firm.hero_title_en' => ['Título principal (inglés)', 'A law firm built on trust and results', 'textarea'],
                 'firm.hero_text' => ['Introducción', 'Más de 10 años de experiencia acompañando a empresas y familias en Tegucigalpa con cercanía y criterio.', 'textarea'],
                 'firm.hero_text_en' => ['Introducción (inglés)', 'More than 10 years of experience advising companies and families in Tegucigalpa with closeness and sound judgment.', 'textarea'],
                 'firm.history_title' => ['Título de historia', 'Más de 10 años de experiencia', 'text'],

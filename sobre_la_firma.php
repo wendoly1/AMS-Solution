@@ -4,7 +4,7 @@
     <span class="firma-hero-ring" aria-hidden="true"></span>
     <div class="container">
         <span class="overline"><?= site_text('Sobre la firma', 'About the firm') ?></span>
-        <h1><?= site_e(site_setting_language('firm.hero_title', site_text('Un despacho construido sobre la confianza y los resultados.', 'A law firm built on trust and results.'))) ?></h1>
+        <h1><?= site_e(site_setting_language('firm.hero_title', site_text('Un despacho construido sobre la confianza y los resultados', 'A law firm built on trust and results'))) ?></h1>
         <p><?= site_e(site_setting_language('firm.hero_text', site_text('Más de 10 años de experiencia acompañando a empresas y familias en Tegucigalpa con cercanía y criterio.', 'More than 10 years of experience advising companies and families in Tegucigalpa with closeness and sound judgment.'))) ?></p>
     </div>
 </section>

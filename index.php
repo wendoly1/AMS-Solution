@@ -14,7 +14,7 @@ require 'includes/header.php';
             $heroDecorative = site_setting_language('home.anticipate', 'Anticípese.');
             $heroTitle = site_setting_language(
                 'home.hero_title',
-                site_text('Estrategia legal en tus decisiones más importantes.', 'Legal strategy for your most important decisions.')
+                site_text('Estrategia legal en tus decisiones más importantes', 'Legal strategy for your most important decisions')
             );
             ?>
             <div class="hero-decorative" aria-hidden="true"><?= site_e($heroDecorative) ?></div>
@@ -22,13 +22,13 @@ require 'includes/header.php';
             <h1 class="hero-headline">
                 <span class="hero-title-line">Legal strategy for</span>
                 <span class="hero-title-line"><span class="accent-gold">your</span> most</span>
-                <span class="hero-title-line"><em>important decisions.</em></span>
+                <span class="hero-title-line"><em>important decisions</em></span>
             </h1>
             <?php else: ?>
             <h1 class="hero-headline">
                 <span class="hero-title-line">Estrategia legal en tus</span>
                 <span class="hero-title-line"><span class="accent-gold">decisiones</span> más</span>
-                <span class="hero-title-line"><em>importantes.</em></span>
+                <span class="hero-title-line"><em>importantes</em></span>
             </h1>
             <?php endif; ?>
             <div class="hero-cta-row">
@@ -101,7 +101,7 @@ require 'includes/header.php';
         </div>
         <div class="about-text">
             <span class="overline"><?= site_text('Sobre la firma', 'About the firm') ?></span>
-            <h2><?= site_e(site_setting_language('home.about_title', site_text('Un despacho construido sobre la confianza y los resultados.', 'A law firm built on trust and results.'))) ?></h2>
+            <h2><?= site_e(site_setting_language('home.about_title', site_text('Un despacho construido sobre la confianza y los resultados', 'A law firm built on trust and results'))) ?></h2>
             <p><?= site_e(site_setting_language('home.about_p1', site_text('AMS Legal Solutions nace en Tegucigalpa con una convicción: la excelencia jurídica también se mide por la cercanía. Acompañamos a empresas y familias en cada decisión, con una mirada estratégica y profundamente ética.', 'AMS Legal Solutions was founded in Tegucigalpa with a clear conviction: legal excellence is also measured by closeness. We advise businesses and families with strategic vision and strong ethics.'))) ?></p>
             <p><?= site_e(site_setting_language('home.about_p2', site_text('Como despacho de abogados en Tegucigalpa, combinamos experiencia litigiosa, visión de negocio y un compromiso cercano con cada cliente.', 'As a law firm in Tegucigalpa, we combine litigation experience, business insight and a close commitment to every client.'))) ?></p>
             <div class="values-trio">

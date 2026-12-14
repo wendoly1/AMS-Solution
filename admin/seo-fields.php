@@ -8,21 +8,23 @@ $seoPages = [
     'contact' => ['Contacto', 'Página para solicitar una consulta', 'contacto.php'],
 ];
 ?>
-<div class="seo-explanation"><span class="seo-info-icon" aria-hidden="true">i</span><p><strong>¿Dónde se usan estos textos?</strong> El título identifica la página en la pestaña del navegador y en los buscadores. La descripción resume su contenido. Google puede mostrar otros textos del sitio.</p></div>
+<div class="seo-explanation"><span class="seo-info-icon" aria-hidden="true">i</span><p><strong>¿Dónde se usan estos textos?</strong> El título identifica la página en la pestaña del navegador y en los buscadores. La descripción resume su contenido. Puedes editar por separado español e inglés; Google puede mostrar otros textos del sitio.</p></div>
 <div class="seo-page-list">
 <?php $seoNumber = 0; foreach ($seoPages as $pageKey => [$pageLabel, $pageDescription, $pagePath]): $seoNumber++; ?>
     <fieldset class="seo-page-card" aria-describedby="seo-page-<?= site_e($pageKey) ?>-help">
         <legend><span class="seo-page-number" aria-hidden="true"><?= sprintf('%02d', $seoNumber) ?></span><span>Página: <?= site_e($pageLabel) ?></span></legend>
         <div class="seo-page-meta"><p id="seo-page-<?= site_e($pageKey) ?>-help"><?= site_e($pageDescription) ?></p><a href="../<?= site_e($pagePath) ?>" target="_blank" rel="noopener" aria-label="Abrir página de <?= site_e($pageLabel) ?> en otra pestaña">Ver esta página <span aria-hidden="true">↗</span></a></div>
         <div class="seo-fields-grid">
-        <?php foreach (['title' => ['Título para buscadores', 'El nombre con el que se identifica esta página.'], 'description' => ['Descripción para buscadores', 'Un resumen de lo que el visitante encontrará en esta página.']] as $field => [$fieldLabel, $fieldHelp]):
-            $settingKey = 'seo.' . $pageKey . '_' . $field;
-            $definition = $sections['seo']['fields'][$settingKey];
-            $fieldId = 'seo-' . $pageKey . '-' . $field;
+        <?php foreach (['title' => ['Título para buscadores', 'Search title', 'El nombre con el que se identifica esta página.', 'The name used to identify this page in search results.'], 'description' => ['Descripción para buscadores', 'Search description', 'Un resumen de lo que el visitante encontrará en esta página.', 'A summary of what visitors will find on this page.']] as $field => [$fieldLabelEs, $fieldLabelEn, $fieldHelpEs, $fieldHelpEn]): ?>
+        <?php foreach (['' => ['Español', $fieldLabelEs, $fieldHelpEs], '_en' => ['English', $fieldLabelEn, $fieldHelpEn]] as $suffix => [$languageLabel, $fieldLabel, $fieldHelp]):
+            $settingKey = 'seo.' . $pageKey . '_' . $field . $suffix;
+            $definition = $sections['seo']['fields'][$settingKey] ?? null;
+            if (!$definition) continue;
+            $fieldId = 'seo-' . $pageKey . '-' . $field . ($suffix === '' ? '-es' : '-en');
             $fieldValue = site_setting($settingKey, $definition[1]);
         ?>
             <div class="seo-field">
-                <label for="<?= site_e($fieldId) ?>"><?= site_e($fieldLabel) ?><span class="seo-field-page"><?= site_e($pageLabel) ?></span></label>
+                <label for="<?= site_e($fieldId) ?>"><?= site_e($fieldLabel) ?><span class="seo-field-page"><?= site_e($pageLabel . ' · ' . $languageLabel) ?></span></label>
                 <?php if ($field === 'description'): ?>
                 <textarea id="<?= site_e($fieldId) ?>" name="settings[<?= site_e($settingKey) ?>]" aria-describedby="<?= site_e($fieldId) ?>-help" rows="3"><?= site_e($fieldValue) ?></textarea>
                 <?php else: ?>
@@ -30,6 +32,7 @@ $seoPages = [
                 <?php endif; ?>
                 <p class="seo-field-help" id="<?= site_e($fieldId) ?>-help"><?= site_e($fieldHelp) ?></p>
             </div>
+        <?php endforeach; ?>
         <?php endforeach; ?>
         </div>
     </fieldset>

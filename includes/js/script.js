@@ -1,5 +1,7 @@
 // AMS Legal Solutions - JS base
 
+document.documentElement.classList.add('js');
+
 document.addEventListener('DOMContentLoaded', function () {
     var menuToggle = document.querySelector('.menu-toggle');
     var mainNav = document.querySelector('.main-nav');

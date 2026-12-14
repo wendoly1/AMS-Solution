@@ -3,3 +3,4 @@ Thumbs.db
 *.log
 /config/database.local.php
 /config/security.local.php
+/config/smtp.local.php

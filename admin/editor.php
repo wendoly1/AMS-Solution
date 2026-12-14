@@ -19,8 +19,8 @@ function admin_editable_sections(): array
 function admin_section_keys(string $section): array
 {
     $sections = admin_content_sections();
-    if ($section === 'services') return ['services.intro_title', 'services.intro_text', 'content.services'];
-    if ($section === 'team') return ['team.intro_title', 'team.intro_text', 'content.team'];
+    if ($section === 'services') return ['services.intro_title', 'services.intro_title_en', 'services.intro_text', 'services.intro_text_en', 'content.services'];
+    if ($section === 'team') return ['team.intro_title', 'team.intro_title_en', 'team.intro_text', 'team.intro_text_en', 'content.team'];
     $keys = array_keys($sections[$section]['fields'] ?? []);
     return $section === 'general' ? array_merge($keys, ['site.logo', 'site.office_image', 'site.favicon']) : $keys;
 }
@@ -78,9 +78,11 @@ function admin_build_changes(string $section, array $post, bool $preview = false
         return $changes;
     }
     $isTeam = $section === 'team';
-    $fields = $isTeam ? ['name', 'role', 'area', 'bio'] : ['name', 'summary', 'description', 'services', 'steps'];
+    $fields = $isTeam
+        ? ['name', 'name_en', 'role', 'role_en', 'area', 'area_en', 'bio', 'bio_en', 'phone', 'email', 'studies', 'studies_en', 'degrees', 'degrees_en', 'specialties', 'specialties_en', 'active', 'order']
+        : ['name', 'name_en', 'summary', 'summary_en', 'description', 'description_en', 'services', 'services_en', 'steps', 'steps_en'];
     $items = admin_validate_items($post[$section] ?? (($post[$section . '_present'] ?? '') === '1' ? [] : null), $fields);
-    foreach (['title', 'text'] as $suffix) {
+    foreach (['title', 'title_en', 'text', 'text_en'] as $suffix) {
         $field = $section . '_intro_' . $suffix;
         if (!is_string($post[$field] ?? null)) throw new RuntimeException('Falta la presentación de la página.');
         $changes[$section . '.intro_' . $suffix] = trim($post[$field]);
@@ -89,7 +91,9 @@ function admin_build_changes(string $section, array $post, bool $preview = false
     foreach ($items as $index => $item) {
         $row = ['slug' => $item['slug']];
         foreach ($fields as $field) {
-            $row[$field] = !$isTeam && in_array($field, ['services', 'steps'], true) ? site_lines($item[$field]) : trim($item[$field]);
+            $row[$field] = (($isTeam && in_array($field, ['specialties', 'specialties_en'], true)) || (!$isTeam && in_array($field, ['services', 'services_en', 'steps', 'steps_en'], true)))
+                ? site_lines($item[$field])
+                : trim($item[$field]);
         }
         if ($isTeam) {
             if (!is_string($item['image'] ?? null)) throw new RuntimeException('La fotografía del perfil es inválida.');

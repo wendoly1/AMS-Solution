@@ -47,8 +47,13 @@ function csrf_editor(string $html): string {
 function settings_editor(string $html): array {
     $doc = new DOMDocument(); @$doc->loadHTML($html);
     $xpath = new DOMXPath($doc); $data = [];
-    foreach ($xpath->query('//input[starts-with(@name,"settings[")] | //textarea[starts-with(@name,"settings[")]') as $node) {
-        $data[$node->getAttribute('name')] = $node->tagName === 'textarea' ? $node->textContent : $node->getAttribute('value');
+    foreach ($xpath->query('//input[starts-with(@name,"settings[")] | //textarea[starts-with(@name,"settings[")] | //select[starts-with(@name,"settings[")]') as $node) {
+        if ($node->tagName === 'select') {
+            $selected = $xpath->query('./option[@selected]', $node)->item(0);
+            $data[$node->getAttribute('name')] = $selected ? $selected->getAttribute('value') : '';
+        } else {
+            $data[$node->getAttribute('name')] = $node->tagName === 'textarea' ? $node->textContent : $node->getAttribute('value');
+        }
     }
     return $data;
 }
@@ -92,6 +97,12 @@ try {
     check_editor((int)$testDb->query('SELECT COUNT(*) FROM site_revisions')->fetchColumn() === 1, 'Guardado sin cambios generó una versión vacía.');
     [$code, $public] = request_editor('index.php');
     check_editor($code === 200 && str_contains($public,'https://wa.me/50499991111') && str_contains($public,'instagram.com/firma-ejemplo'), 'Contacto no reflejado en el sitio.');
+    check_editor(str_contains($public, 'class="social-icon-links"') && substr_count($public, 'aria-label="Instagram"') >= 2, 'El icono de Instagram debe aparecer en Inicio y en el pie.');
+    $hiddenInstagram = $general;
+    $hiddenInstagram['settings[social.instagram_visible]'] = '0';
+    request_editor('admin/save.php', $hiddenInstagram);
+    [, $publicWithoutInstagram] = request_editor('index.php');
+    check_editor(!str_contains($publicWithoutInstagram, 'aria-label="Instagram"') && setting_editor('social.instagram') === 'https://www.instagram.com/firma-ejemplo/', 'Ocultar el icono debe aplicarse en Inicio y conservar el enlace del perfil.');
     file_put_contents($image, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7MsAAAAASUVORK5CYII='));
     $draft = $general; $draft['settings[site.name]'] = 'BORRADOR SIN PUBLICAR'; $draft['logo_upload'] = new CURLFile($image,'image/png','preview.png');
     [$code, , $location] = request_editor('admin/preview.php', $draft);
@@ -116,13 +127,13 @@ try {
     request_editor('admin/save.php', $home);
     [, $public] = request_editor('index.php');
     check_editor(str_contains($public,'>Hablar con AMS</a>'), 'No se actualiza el botón de la portada.');
-    $services = ['csrf'=>$csrf,'section'=>'services','services_present'=>'1','services_intro_title'=>'Áreas de prueba','services_intro_text'=>'Presentación de prueba'];
-    foreach ([0=>'primera',2=>'tercera',9=>'nueva'] as $index=>$slug) foreach (['slug'=>$slug,'name'=>'Área '.$slug,'summary'=>'Resumen','description'=>'Descripción','services'=>"Servicio 1\nServicio 2",'steps'=>'Paso 1'] as $key=>$value) $services['services['.$index.']['.$key.']']=$value;
+    $services = ['csrf'=>$csrf,'section'=>'services','services_present'=>'1','services_intro_title'=>'Áreas de prueba','services_intro_title_en'=>'Practice areas','services_intro_text'=>'Presentación de prueba','services_intro_text_en'=>'Test introduction'];
+    foreach ([0=>'primera',2=>'tercera',9=>'nueva'] as $index=>$slug) foreach (['slug'=>$slug,'name'=>'Área '.$slug,'name_en'=>'Practice '.$slug,'summary'=>'Resumen','summary_en'=>'Summary','description'=>'Descripción','description_en'=>'Description','services'=>"Servicio 1\nServicio 2",'services_en'=>"Service 1\nService 2",'steps'=>'Paso 1','steps_en'=>'Step 1'] as $key=>$value) $services['services['.$index.']['.$key.']']=$value;
     request_editor('admin/save.php',$services);
     $rows = json_decode(setting_editor('content.services'),true);
     check_editor(array_column($rows,'slug')===['primera','tercera','nueva'] && count($rows[2]['services'])===2,'No se guardan altas, bajas o listas de áreas.');
-    $team = ['csrf'=>$csrf,'section'=>'team','team_present'=>'1','team_intro_title'=>'Equipo','team_intro_text'=>'Presentación'];
-    foreach ([0=>'primero',2=>'tercero',8=>'nuevo'] as $index=>$slug) foreach (['slug'=>$slug,'name'=>'Abogado '.$slug,'role'=>'Socio','area'=>'Civil','bio'=>'Biografía','image'=>''] as $key=>$value) $team['team['.$index.']['.$key.']']=$value;
+    $team = ['csrf'=>$csrf,'section'=>'team','team_present'=>'1','team_intro_title'=>'Equipo','team_intro_title_en'=>'Team','team_intro_text'=>'Presentación','team_intro_text_en'=>'Introduction'];
+    foreach ([0=>'primero',2=>'tercero',8=>'nuevo'] as $index=>$slug) foreach (['slug'=>$slug,'name'=>'Abogado '.$slug,'name_en'=>'Lawyer '.$slug,'role'=>'Socio','role_en'=>'Partner','area'=>'Civil','area_en'=>'Civil','bio'=>'Biografía','bio_en'=>'Biography','phone'=>'','email'=>'','studies'=>'Estudios','studies_en'=>'Education','degrees'=>'','degrees_en'=>'','specialties'=>'Civil','specialties_en'=>'Civil','active'=>'1','order'=>(string)$index,'image'=>''] as $key=>$value) $team['team['.$index.']['.$key.']']=$value;
     $team['team_image_8'] = new CURLFile($image,'image/png','abogado.png');
     request_editor('admin/save.php',$team);
     $rows = json_decode(setting_editor('content.team'),true);
@@ -130,7 +141,7 @@ try {
     check_editor(count($rows)===3 && $rows[0]['image']==='' && str_starts_with($rows[2]['image'],'uploads/team/'),'La fotografía se asignó al perfil equivocado.');
     [, $public] = request_editor('equipo.php');
     check_editor(str_contains($public,'Abogado nuevo') && str_contains($public,$rows[2]['image']),'El equipo no se refleja en el sitio.');
-    $empty = ['csrf'=>$csrf,'section'=>'team','team_present'=>'1','team_intro_title'=>'Equipo','team_intro_text'=>'Presentación'];
+    $empty = ['csrf'=>$csrf,'section'=>'team','team_present'=>'1','team_intro_title'=>'Equipo','team_intro_title_en'=>'Team','team_intro_text'=>'Presentación','team_intro_text_en'=>'Introduction'];
     request_editor('admin/save.php',$empty);
     check_editor(setting_editor('content.team')==='[]','No permite vaciar el equipo.');
     $revision = (int)$testDb->query("SELECT MAX(id) FROM site_revisions WHERE section='team'")->fetchColumn();
@@ -144,7 +155,10 @@ try {
     check_editor(setting_editor('content.team')==='[]','No restaura la versión elegida.');
     request_editor('admin/restore.php',['csrf'=>$csrf,'id'=>1,'version'=>'before']);
     check_editor(setting_editor('site.name')===false,'Restaurar una clave originalmente ausente debe recuperar el respaldo.');
-    [$code, $receipt] = request_editor('contacto.php', ['nombre'=>'Cliente Formulario','email'=>'noreply@example.com','telefono'=>'9999','area'=>'Área primera','consulta'=>'Solicitud de prueba, sin enviar correo.','sitio_web'=>'']);
+    [, $contactForm] = request_editor('contacto.php');
+    preg_match('/name="csrf" value="([^"]+)"/', $contactForm, $contactCsrf);
+    check_editor(isset($contactCsrf[1]), 'Falta el CSRF del formulario de contacto.');
+    [$code, $receipt] = request_editor('contacto.php', ['csrf'=>html_entity_decode($contactCsrf[1], ENT_QUOTES, 'UTF-8'),'nombre'=>'Cliente Formulario','email'=>'noreply@example.com','telefono'=>'9999','consulta'=>'Solicitud de prueba, sin enviar correo.','sitio_web'=>'']);
     check_editor($code === 200 && str_contains($receipt, 'Hemos recibido tu solicitud') && (int)$testDb->query('SELECT COUNT(*) FROM contactos')->fetchColumn() === 1, 'Una consulta guardada debe confirmar recepción aunque SMTP esté desactivado.');
     $testDb->prepare('INSERT INTO contactos (nombre,email,telefono,area,consulta,creado_en) VALUES (?,?,?,?,?,NOW())')->execute(['Cliente <script>','cliente@example.com','9999','Civil','Consulta <script>alert(1)</script>']);
     $contactId = (int)$testDb->lastInsertId();

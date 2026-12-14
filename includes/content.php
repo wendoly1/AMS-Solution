@@ -24,9 +24,8 @@ function site_setting_language(string $key, string $default = '', ?string $langu
     if ($language === 'en') {
         $translated = site_setting($key . '_en', '');
         if ($translated !== '') return $translated;
-        // English never inherits an existing Spanish database value. The caller supplies
-        // the English default; missing content is explicitly reported by the panel.
-        return $default;
+        $spanish = site_setting($key, '');
+        return $spanish !== '' ? $spanish : $default;
     }
     $spanish = site_setting($key, $default);
     return $spanish !== '' ? $spanish : $default;

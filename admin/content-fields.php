@@ -14,7 +14,7 @@ $contentGroups = [
     'home' => [
         ['Portada principal', 'Es el primer bloque de Inicio: el título grande y el texto que aparece debajo.', ['home.hero_title', 'home.hero_description']],
         ['Botones de la portada', 'Los dos botones bajo la presentación de Inicio. Puedes cambiar su texto y su destino.', ['home.primary_label', 'home.primary_url', 'home.secondary_label', 'home.secondary_url']],
-        ['Cifras de la firma', 'Estas cifras se muestran en Inicio y en Sobre la firma. Puedes cambiar sus valores, títulos, traducciones, orden y estado.', ['stats.items']],
+        ['Cifras de la firma', 'Estas cifras se muestran en Inicio y en Sobre la firma. Puedes cambiar sus valores, títulos, orden y estado.', ['stats.items']],
         ['Presentación de las áreas legales', 'El encabezado de la lista de especialidades en Inicio. Los servicios se editan en Áreas legales.', ['home.services_title', 'home.services_text']],
         ['Resumen sobre la firma', 'El título y los dos párrafos junto a la fotografía de la oficina en Inicio.', ['home.about_title', 'home.about_p1', 'home.about_p2']],
         ['Presentación del equipo', 'El título sobre las tarjetas de abogados de Inicio. Los perfiles se editan en Abogados.', ['home.team_title']],
@@ -60,7 +60,7 @@ $fieldHelp = [
     'home.about_p1' => 'Primer párrafo del resumen en Inicio.',
     'home.about_p2' => 'Segundo párrafo del mismo resumen.',
     'home.team_title' => 'Solo cambia el título del bloque; para agregar o quitar perfiles, entra en Abogados.',
-    'stats.items' => 'JSON editable. Cada cifra usa value, title, title_en, suffix, active y order. El sufijo es opcional; no se agrega automáticamente.',
+    'stats.items' => 'Edita cada título en español. Al guardar, se traducirá automáticamente al inglés.',
     'firm.history_p1' => 'Primer párrafo de la historia completa de la firma.',
     'firm.history_p2' => 'Segundo párrafo de la historia completa de la firma.',
     'firm.quote' => 'Escribe la frase sin añadir comillas; el sitio las muestra automáticamente.',
@@ -70,7 +70,10 @@ $groups = $contentGroups[$tab] ?? [];
 // Conserva visibles también los campos que se incorporen en el panel más adelante.
 $mapped = [];
 foreach ($groups as $group) { $mapped = array_merge($mapped, $group[2]); }
-$remaining = array_values(array_diff(array_keys($sections[$tab]['fields']), $mapped));
+$remaining = array_values(array_filter(
+    array_diff(array_keys($sections[$tab]['fields']), $mapped),
+    static fn (string $key): bool => !str_ends_with($key, '_en')
+));
 if ($remaining) { $groups[] = ['Otros ajustes', 'Campos adicionales de esta sección.', $remaining]; }
 ?>
 <nav class="section-jumps" aria-label="Bloques de esta sección">
@@ -85,8 +88,17 @@ if ($remaining) { $groups[] = ['Otros ajustes', 'Campos adicionales de esta secc
         <p class="group-description"><?= site_e($groupDescription) ?></p>
         <div class="content-fields">
         <?php foreach ($keys as $key):
+            if (str_ends_with($key, '_en')) continue;
             [$label, $default, $type] = $sections[$tab]['fields'][$key];
             $value = site_setting($key, $default);
+            if ($key === 'stats.items') {
+                $items = json_decode($value, true);
+                if (is_array($items)) {
+                    foreach ($items as &$item) unset($item['title_en']);
+                    unset($item);
+                    $value = json_encode($items, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+            }
             $fieldId = 'setting-' . str_replace('.', '-', $key);
         ?>
             <div class="content-field<?= $type === 'textarea' ? ' content-field-wide' : '' ?>">

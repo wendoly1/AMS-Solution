@@ -82,9 +82,31 @@ function admin_nav_link(string $key, string $label, string $active): string
             <a class="overview-card" href="?tab=team"><span class="overview-label">EQUIPO PROFESIONAL</span><strong><?= count($team) ?> <small>abogados</small><span aria-hidden="true">↗</span></strong><span>Gestiona perfiles y fotografías</span></a>
         </div>
         <?php endif; ?>
+        <?php if (isset($_GET['translation_error'])): ?><div class="notice error">Los cambios se guardaron, pero algunas traducciones no pudieron completarse. Intenta guardar de nuevo más tarde; mientras tanto se mostrará el español.</div><?php endif; ?>
         <?php if ($saved): ?><div class="notice success">Cambios guardados correctamente.</div><?php endif; ?>
+        <div class="notice">Escribe en español: al guardar, el contenido público se traduce automáticamente al inglés con MyMemory. Revisa la traducción, especialmente los textos legales.</div>
         <?php if (trim(site_setting('contact.recipient_email', '')) === ''): ?><div class="notice error">Falta configurar el correo receptor del formulario en Datos generales. Las consultas se seguirán guardando en la bandeja.</div><?php endif; ?>
-        <?php $missingEnglish = site_missing_translations(['firm.experience','home.hero_title','home.hero_description','contact.intro','site.footer_description','seo.home_title','seo.home_description']); if ($missingEnglish): ?><div class="notice">Faltan traducciones al inglés en: <?= site_e(implode(', ', $missingEnglish)) ?>. Mientras tanto se mostrará temporalmente el contenido español.</div><?php endif; ?>
+        <?php $missingEnglish = admin_missing_translations(); if ($missingEnglish): ?><div class="notice"><p>Hay contenido pendiente de traducir al inglés. Mientras tanto, se muestra en español.</p><button type="button" class="button" id="translate-pending" data-csrf="<?= site_e(admin_csrf_token()) ?>">Traducir contenido pendiente</button> <span id="translate-status" role="status"></span></div>
+<script>
+(() => {
+    const button = document.getElementById('translate-pending');
+    const status = document.getElementById('translate-status');
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            while (true) {
+                status.textContent = 'Traduciendo, espera un momento...';
+                const body = new URLSearchParams({csrf: button.dataset.csrf});
+                const response = await fetch('translate-pending.php', {method: 'POST', body});
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'No se pudo completar la traducción.');
+                if (result.done) { status.textContent = 'Traducción completada. Recargando...'; location.reload(); return; }
+                status.textContent = `Faltan ${result.remaining} textos por traducir.`;
+            }
+        } catch (error) { status.textContent = error.message || 'No se pudo completar la traducción. Inténtalo más tarde.'; button.disabled = false; }
+    });
+})();
+</script><?php endif; ?>
         <?php if (!$hasRecoveryEmail): ?><div class="notice recovery-reminder">Completa tu acceso: <a href="account.php">registra tu correo de recuperación en Mi cuenta</a> para poder restablecer tu contraseña si la olvidas.</div><?php endif; ?>
         <?php if (isset($_GET['restored'])): ?><div class="notice success">Contenido restaurado. La versión reemplazada se conserva en el historial.</div><?php endif; ?>
         <?php if ($error): ?><div class="notice error"><?= site_e($error) ?></div><?php endif; ?>
@@ -115,7 +137,7 @@ function admin_nav_link(string $key, string $label, string $active): string
                 <input type="hidden" name="csrf" value="<?= site_e(admin_csrf_token()) ?>"><input type="hidden" name="section" value="services">
                 <input type="hidden" name="services_present" value="1">
                 <section class="panel"><div class="panel-heading"><span class="eyebrow">SERVICIOS DE LA FIRMA</span><h2>Áreas de práctica</h2><p>Primero edita la presentación de la página. Después encontrarás una tarjeta por cada área legal.</p></div>
-                    <fieldset class="content-group introductory-group"><legend>Presentación de la página Áreas legales</legend><p class="group-description">Estos textos aparecen al comienzo de la página de servicios en español e inglés.</p><div class="content-fields"><label>Título de la página (español)<input name="services_intro_title" value="<?= site_e(site_setting('services.intro_title', 'Seis especialidades, un mismo estándar de exigencia')) ?>"></label><label>Título de la página (inglés)<input name="services_intro_title_en" value="<?= site_e(site_setting('services.intro_title_en', 'Six specialties, one standard of excellence')) ?>"></label><label class="content-field-wide">Párrafo de introducción (español)<textarea name="services_intro_text"><?= site_e(site_setting('services.intro_text', 'Cada área cuenta con un equipo dedicado y experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.')) ?></textarea></label><label class="content-field-wide">Párrafo de introducción (inglés)<textarea name="services_intro_text_en"><?= site_e(site_setting('services.intro_text_en', 'Each area has a dedicated team with experience before courts, regulatory entities and counterparties in Honduras and the region.')) ?></textarea></label></div></fieldset>
+                    <fieldset class="content-group introductory-group"><legend>Presentación de la página Áreas legales</legend><p class="group-description">Escribe y guarda el contenido en español. Al guardar, se generará automáticamente la traducción al inglés.</p><div class="content-fields"><label>Título de la página<input name="services_intro_title" value="<?= site_e(site_setting('services.intro_title', 'Seis especialidades, un mismo estándar de exigencia')) ?>"></label><label class="content-field-wide">Párrafo de introducción<textarea name="services_intro_text"><?= site_e(site_setting('services.intro_text', 'Cada área cuenta con un equipo dedicado y experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.')) ?></textarea></label></div></fieldset>
                     <div data-services-list>
                     <?php foreach ($services as $index => $service): $serviceNumber = $index + 1; ?>
                         <?php require __DIR__ . '/service-card.php'; ?>
@@ -137,7 +159,7 @@ function admin_nav_link(string $key, string $label, string $active): string
                 <input type="hidden" name="csrf" value="<?= site_e(admin_csrf_token()) ?>"><input type="hidden" name="section" value="team">
                 <input type="hidden" name="team_present" value="1">
                 <section class="panel"><div class="panel-heading"><span class="eyebrow">EQUIPO PROFESIONAL</span><h2>Abogados</h2><p>Primero edita la presentación de la página. Después agrega, edita o elimina los perfiles individuales.</p></div>
-                    <fieldset class="content-group introductory-group"><legend>Presentación de la página Abogados</legend><p class="group-description">Estos textos aparecen encima de los perfiles en español e inglés.</p><div class="content-fields"><label>Título de la página (español)<input name="team_intro_title" value="<?= site_e(site_setting('team.intro_title', 'Abogados que te representan')) ?>"></label><label>Título de la página (inglés)<input name="team_intro_title_en" value="<?= site_e(site_setting('team.intro_title_en', 'Lawyers who represent you')) ?>"></label><label class="content-field-wide">Párrafo de introducción (español)<textarea name="team_intro_text"><?= site_e(site_setting('team.intro_text', 'Un equipo multidisciplinario con experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.')) ?></textarea></label><label class="content-field-wide">Párrafo de introducción (inglés)<textarea name="team_intro_text_en"><?= site_e(site_setting('team.intro_text_en', 'A multidisciplinary team with experience before courts, regulatory entities and counterparties in Honduras and the region.')) ?></textarea></label></div></fieldset>
+                    <fieldset class="content-group introductory-group"><legend>Presentación de la página Abogados</legend><p class="group-description">Escribe y guarda el contenido en español. Al guardar, se generará automáticamente la traducción al inglés.</p><div class="content-fields"><label>Título de la página<input name="team_intro_title" value="<?= site_e(site_setting('team.intro_title', 'Abogados que te representan')) ?>"></label><label class="content-field-wide">Párrafo de introducción<textarea name="team_intro_text"><?= site_e(site_setting('team.intro_text', 'Un equipo multidisciplinario con experiencia acreditada ante tribunales, entidades regulatorias y contrapartes en Honduras y la región.')) ?></textarea></label></div></fieldset>
                     <div class="profile-list-heading"><h3>Perfiles de los abogados</h3><p>Cada tarjeta representa un abogado. Nombre, cargo, especialidad y foto se comparten con Inicio; la biografía se muestra en la página Abogados.</p></div>
                     <div data-team-list>
                     <?php foreach ($team as $index => $member): $cardNumber = $index + 1; ?>

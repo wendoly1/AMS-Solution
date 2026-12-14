@@ -62,12 +62,20 @@ function admin_build_changes(string $section, array $post, bool $preview = false
         $definitions = admin_content_sections()[$section]['fields'];
         $submitted = $post['settings'] ?? [];
         foreach ($definitions as $key => $definition) {
+            if (str_ends_with($key, '_en') && (!is_array($submitted) || !isset($submitted[$key]))) {
+                $changes[$key] = site_setting($key, $definition[1]);
+                continue;
+            }
             if (!is_array($submitted) || !isset($submitted[$key]) || !is_string($submitted[$key])) {
                 throw new RuntimeException('El formulario está incompleto. Recarga la página e intenta nuevamente.');
             }
             $value = trim($submitted[$key]);
             admin_validate_setting($value, $definition);
             $changes[$key] = $value;
+        }
+        admin_clear_changed_translations($changes);
+        if ($section === 'home' && isset($changes['stats.items'])) {
+            $changes['stats.items'] = admin_clear_changed_stat_translations($changes['stats.items']);
         }
         if ($section === 'general') {
             foreach (['logo' => 'site.logo', 'office' => 'site.office_image', 'favicon' => 'site.favicon'] as $field => $key) {
@@ -79,13 +87,15 @@ function admin_build_changes(string $section, array $post, bool $preview = false
     }
     $isTeam = $section === 'team';
     $fields = $isTeam
-        ? ['name', 'name_en', 'role', 'role_en', 'area', 'area_en', 'bio', 'bio_en', 'phone', 'email', 'studies', 'studies_en', 'degrees', 'degrees_en', 'specialties', 'specialties_en', 'active', 'order']
-        : ['name', 'name_en', 'summary', 'summary_en', 'description', 'description_en', 'services', 'services_en', 'steps', 'steps_en'];
+        ? ['name', 'role', 'area', 'bio', 'phone', 'email', 'studies', 'degrees', 'specialties', 'active', 'order']
+        : ['name', 'summary', 'description', 'services', 'steps'];
     $items = admin_validate_items($post[$section] ?? (($post[$section . '_present'] ?? '') === '1' ? [] : null), $fields);
-    foreach (['title', 'title_en', 'text', 'text_en'] as $suffix) {
+    foreach (['title', 'text'] as $suffix) {
         $field = $section . '_intro_' . $suffix;
         if (!is_string($post[$field] ?? null)) throw new RuntimeException('Falta la presentación de la página.');
         $changes[$section . '.intro_' . $suffix] = trim($post[$field]);
+        $englishKey = $section . '.intro_' . $suffix . '_en';
+        $changes[$englishKey] = site_setting($englishKey, '');
     }
     $rows = [];
     foreach ($items as $index => $item) {
@@ -101,8 +111,169 @@ function admin_build_changes(string $section, array $post, bool $preview = false
         }
         $rows[] = $row;
     }
+    admin_clear_changed_translations($changes);
+    admin_clear_changed_collection_translations($rows, $section);
     $changes['content.' . $section] = json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     return $changes;
+}
+
+function admin_clear_changed_translations(array &$changes): void
+{
+    $sections = admin_content_sections();
+    foreach ($changes as $targetKey => $translatedValue) {
+        if (!str_ends_with($targetKey, '_en') || !is_string($translatedValue)) continue;
+        $sourceKey = substr($targetKey, 0, -3);
+        if (!array_key_exists($sourceKey, $changes) || !is_string($changes[$sourceKey])) continue;
+
+        $sourceDefinition = null;
+        foreach ($sections as $section) {
+            if (isset($section['fields'][$sourceKey])) $sourceDefinition = $section['fields'][$sourceKey];
+        }
+        $previousSource = site_setting($sourceKey, $sourceDefinition[1] ?? '');
+        if ($changes[$sourceKey] !== $previousSource) $changes[$targetKey] = '';
+        elseif ($changes[$sourceKey] === '') $changes[$targetKey] = '';
+    }
+
+    foreach (['services', 'team'] as $kind) {
+        foreach (['title', 'text'] as $suffix) {
+            $sourceKey = $kind . '.intro_' . $suffix;
+            $targetKey = $sourceKey . '_en';
+            if (!array_key_exists($sourceKey, $changes)) continue;
+            $previousSource = site_setting($sourceKey, '');
+            if ($changes[$sourceKey] !== $previousSource || $changes[$sourceKey] === '') $changes[$targetKey] = '';
+        }
+    }
+}
+
+function admin_clear_changed_stat_translations(string $json): string
+{
+    $items = json_decode($json, true);
+    if (!is_array($items) || $items !== array_values($items)) {
+        throw new RuntimeException('Las cifras deben conservar el formato JSON de la lista.');
+    }
+    $default = admin_content_sections()['home']['fields']['stats.items'][1] ?? '[]';
+    $previousItems = json_decode(site_setting('stats.items', $default), true);
+    $previousByOrder = [];
+    foreach (is_array($previousItems) ? $previousItems : [] as $previousItem) {
+        if (is_array($previousItem)) $previousByOrder[(string) ($previousItem['order'] ?? '')] = $previousItem;
+    }
+
+    foreach ($items as $index => $item) {
+        if (!is_array($item) || !is_string($item['title'] ?? null)) {
+            throw new RuntimeException('Cada cifra debe incluir su título en español.');
+        }
+        $order = (string) ($item['order'] ?? '');
+        $previous = $previousByOrder[$order] ?? [];
+        if (trim($item['title']) === '' || $item['title'] !== ($previous['title'] ?? null)) {
+            $items[$index]['title_en'] = '';
+        } else {
+            $items[$index]['title_en'] = $previous['title_en'] ?? '';
+        }
+    }
+
+    return json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+
+function admin_clear_changed_collection_translations(array &$rows, string $kind): void
+{
+    $raw = site_setting('content.' . $kind, '');
+    $previousRows = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($previousRows)) $previousRows = $kind === 'services' ? default_services() : default_team();
+    $previousBySlug = [];
+    foreach ($previousRows as $previousRow) {
+        if (is_array($previousRow) && is_string($previousRow['slug'] ?? null)) {
+            $previousBySlug[$previousRow['slug']] = $previousRow;
+        }
+    }
+
+    $pairs = $kind === 'services'
+        ? ['name' => 'name_en', 'summary' => 'summary_en', 'description' => 'description_en']
+        : ['role' => 'role_en', 'area' => 'area_en', 'bio' => 'bio_en', 'studies' => 'studies_en', 'degrees' => 'degrees_en'];
+    $listPairs = $kind === 'services'
+        ? ['services' => 'services_en', 'steps' => 'steps_en']
+        : ['specialties' => 'specialties_en'];
+
+    foreach ($rows as &$row) {
+        $previous = $previousBySlug[$row['slug']] ?? [];
+        if ($kind === 'team') $row['name_en'] = $row['name'];
+        foreach ($pairs as $sourceField => $targetField) {
+            if (trim((string) ($row[$sourceField] ?? '')) === '' || ($row[$sourceField] ?? null) !== ($previous[$sourceField] ?? null)) {
+                $row[$targetField] = '';
+            } else {
+                $row[$targetField] = $previous[$targetField] ?? '';
+            }
+        }
+        foreach ($listPairs as $sourceField => $targetField) {
+            $sourceLines = $row[$sourceField] ?? [];
+            $previousLines = $previous[$sourceField] ?? null;
+            $row[$targetField] = $sourceLines === $previousLines && is_array($previous[$targetField] ?? null)
+                ? array_values($previous[$targetField])
+                : [];
+        }
+    }
+    unset($row);
+}
+
+function admin_missing_translations(): array
+{
+    $missing = [];
+    foreach (admin_content_sections() as $section) {
+        foreach ($section['fields'] as $key => $definition) {
+            if (!str_ends_with($key, '_en')) continue;
+            $sourceKey = substr($key, 0, -3);
+            $sourceDefinition = $section['fields'][$sourceKey] ?? null;
+            if (!$sourceDefinition) continue;
+
+            $source = site_setting($sourceKey, $sourceDefinition[1]);
+            $translation = site_setting($key, $definition[1]);
+            if (trim($source) !== '' && trim($translation) === '') $missing[] = $sourceKey;
+        }
+    }
+
+    $statsDefault = admin_content_sections()['home']['fields']['stats.items'][1] ?? '[]';
+    $stats = json_decode(site_setting('stats.items', $statsDefault), true);
+    foreach (is_array($stats) ? $stats : [] as $index => $item) {
+        if (is_array($item) && trim((string) ($item['title'] ?? '')) !== '' && trim((string) ($item['title_en'] ?? '')) === '') {
+            $missing[] = 'stats.items[' . $index . '].title';
+        }
+    }
+
+    foreach (['services', 'team'] as $kind) {
+        $rows = json_decode(site_setting('content.' . $kind, ''), true);
+        if (!is_array($rows)) $rows = $kind === 'services' ? default_services() : default_team();
+        $pairs = $kind === 'services'
+            ? ['name' => 'name_en', 'summary' => 'summary_en', 'description' => 'description_en']
+            : ['role' => 'role_en', 'area' => 'area_en', 'bio' => 'bio_en', 'studies' => 'studies_en', 'degrees' => 'degrees_en'];
+        $listPairs = $kind === 'services'
+            ? ['services' => 'services_en', 'steps' => 'steps_en']
+            : ['specialties' => 'specialties_en'];
+        foreach ($pairs as $sourceField => $targetField) {
+            foreach ($rows as $index => $row) {
+                if (is_array($row) && trim((string) ($row[$sourceField] ?? '')) !== '' && trim((string) ($row[$targetField] ?? '')) === '') {
+                    $missing[] = 'content.' . $kind . '[' . $index . '].' . $sourceField;
+                }
+            }
+        }
+        foreach ($listPairs as $sourceField => $targetField) {
+            foreach ($rows as $rowIndex => $row) {
+                $sourceLines = is_array($row[$sourceField] ?? null) ? $row[$sourceField] : [];
+                $translations = is_array($row[$targetField] ?? null) ? $row[$targetField] : [];
+                foreach ($sourceLines as $lineIndex => $line) {
+                    if (trim((string) $line) !== '' && trim((string) ($translations[$lineIndex] ?? '')) === '') {
+                        $missing[] = 'content.' . $kind . '[' . $rowIndex . '].' . $sourceField . '[' . $lineIndex . ']';
+                    }
+                }
+            }
+        }
+    }
+
+    foreach (['services', 'team'] as $kind) {
+        foreach (['intro_title', 'intro_text'] as $field) {
+            $key = $kind . '.' . $field;
+            if (trim(site_setting($key, '')) !== '' && trim(site_setting($key . '_en', '')) === '') $missing[] = $key;
+        }
+    }
+    return array_values(array_unique($missing));
 }
 
 function admin_publish_changes(string $section, array $changes, string $action = 'Contenido guardado'): void

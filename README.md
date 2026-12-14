@@ -6,6 +6,10 @@ El panel actualizado incluye vista previa sin publicar, aviso de cambios pendien
 
 La opción **Mi cuenta y contraseña** permite registrar el correo de recuperación y cambiar la clave. El acceso incluye **¿Olvidaste tu contraseña?** con enlace temporal de un solo uso. La configuración del remitente y de la URL del panel se documenta en `config/security.example.php`; requiere correo saliente operativo en el hosting. Las tablas de recuperación están en `database-auth.sql`.
 
+## Contenido en español e inglés
+
+El panel traduce el contenido público del español al inglés al guardar mediante la API gratuita de MyMemory; requiere PHP cURL y acceso HTTPS saliente. El servicio recibe los textos públicos y limita el uso gratuito a 5000 caracteres diarios por IP. Si falla o se agota el límite, el contenido español se guarda y el panel muestra un aviso; vuelve a guardar la sección para reintentar. Las traducciones automáticas, especialmente legales y SEO, deben revisarse.
+
 ## Uso local con XAMPP
 
 1. Inicia Apache y MySQL desde XAMPP.
